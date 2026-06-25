@@ -1,0 +1,17 @@
+alembic
+celery
+fastapi
+ollama
+openpyxl
+pdf2image
+pillow
+psycopg[binary]
+pydantic[email]
+pwdlib[bcrypt]
+PyJWT
+pypdf
+pytesseract
+python-docx
+python-multipart
+qdrant-client
+uvicorn[standard]

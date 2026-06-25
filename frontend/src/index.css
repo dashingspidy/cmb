@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 38 33% 96%;
+  --foreground: 220 24% 12%;
+  --card: 38 33% 99%;
+  --card-foreground: 220 24% 12%;
+  --primary: 168 76% 24%;
+  --primary-foreground: 38 33% 98%;
+  --muted: 42 24% 88%;
+  --muted-foreground: 220 12% 38%;
+  --border: 38 18% 78%;
+  --destructive: 0 72% 45%;
+  --destructive-foreground: 38 33% 98%;
+  --radius: 18px;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(15, 118, 110, 0.2), transparent 26rem),
+    radial-gradient(circle at 86% 18%, rgba(180, 83, 9, 0.16), transparent 22rem),
+    linear-gradient(135deg, #f8f4ec 0%, #efe7d6 100%);
+  color: hsl(var(--foreground));
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+.font-sans {
+  font-family: ui-sans-serif, "Avenir Next", "Segoe UI", sans-serif;
+}
