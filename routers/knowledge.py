@@ -120,6 +120,8 @@ def generate_answer(question: str, sources: list[KnowledgeSource]) -> str:
             },
             {"role": "user", "content": f"Question: {question}\n\nContext:\n{context}"},
         ],
+        think=False,
+        options={"num_predict": 350, "temperature": 0.2},
     )
     return response["message"]["content"]
 

@@ -186,7 +186,7 @@ function ChatPanel() {
     setLoading(true)
 
     try {
-      const response = await askKnowledge({ question, limit: 5 })
+      const response = await askKnowledge({ question, limit: 3 })
       setAnswer(response.answer)
       setSources(response.sources)
     } catch (err) {

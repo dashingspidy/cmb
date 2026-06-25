@@ -9,7 +9,7 @@ services:
       CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
       QDRANT_URL: http://qdrant:6333
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_CHAT_MODEL: qwen3:4b
+      OLLAMA_CHAT_MODEL: gemma3:4b
       OLLAMA_EMBED_MODEL: nomic-embed-text
       JWT_SECRET: change-this-in-production-please-use-a-long-random-secret
       WAIT_FOR_SERVICES: postgres:5432,rabbitmq:5672,qdrant:6333,ollama:11434
@@ -35,7 +35,7 @@ services:
       CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
       QDRANT_URL: http://qdrant:6333
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_CHAT_MODEL: qwen3:4b
+      OLLAMA_CHAT_MODEL: gemma3:4b
       OLLAMA_EMBED_MODEL: nomic-embed-text
       JWT_SECRET: change-this-in-production-please-use-a-long-random-secret
       WAIT_FOR_SERVICES: postgres:5432,rabbitmq:5672,qdrant:6333,ollama:11434
@@ -65,7 +65,7 @@ services:
       - "5432:5432"
 
   rabbitmq:
-    image: rabbitmq:4-management
+    image: rabbitmq:3.13-management
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -92,7 +92,7 @@ services:
     command:
       - |
         ollama pull nomic-embed-text
-        ollama pull qwen3:4b
+        ollama pull gemma3:4b
     depends_on:
       - ollama
     volumes:
