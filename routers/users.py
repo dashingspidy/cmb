@@ -3,11 +3,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from audit import create_audit_log
-from auth import create_access_token, password_hash, require_permission
+from auth import create_access_token, get_current_user, password_hash, require_permission
 from models.database import get_db
-from models.permission import USERS_READ
+from models.department import Department
+from models.permission import USERS_MANAGE, USERS_READ
+from models.role import Role
 from models.user import User
-from schemas import TokenRead, UserCreate, UserLogin, UserRead
+from schemas import TokenRead, UserAssignmentUpdate, UserCreate, UserLogin, UserRead
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -47,4 +49,59 @@ def get_user(user_id: int, db: Session = Depends(get_db)):
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+
+@router.patch(
+    "/{user_id}",
+    response_model=UserRead,
+    dependencies=[Depends(require_permission(USERS_MANAGE))],
+)
+def update_user_assignment(
+    user_id: int,
+    payload: UserAssignmentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    updates = payload.model_dump(exclude_unset=True)
+
+    if "role_id" in updates and updates["role_id"] is not None:
+        role = db.get(Role, updates["role_id"])
+        if role is None:
+            raise HTTPException(status_code=404, detail="Role not found")
+
+    if "department_id" in updates and updates["department_id"] is not None:
+        department = db.get(Department, updates["department_id"])
+        if department is None:
+            raise HTTPException(status_code=404, detail="Department not found")
+
+    previous_role_id = user.role_id
+    previous_department_id = user.department_id
+
+    if "role_id" in updates:
+        user.role_id = updates["role_id"]
+    if "department_id" in updates:
+        user.department_id = updates["department_id"]
+    db.commit()
+    db.refresh(user)
+
+    create_audit_log(
+        db,
+        action="user.assignment_updated",
+        user_id=current_user.id,
+        resource_type="user",
+        resource_id=user.id,
+        metadata_json={
+            "target_user_id": user.id,
+            "previous_role_id": previous_role_id,
+            "new_role_id": user.role_id,
+            "previous_department_id": previous_department_id,
+            "new_department_id": user.department_id,
+        },
+    )
+    db.commit()
     return user

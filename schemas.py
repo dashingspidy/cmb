@@ -53,8 +53,6 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
-    department_id: int | None = None
-    role_id: int | None = None
 
 
 class UserLogin(BaseModel):
@@ -75,6 +73,11 @@ class UserRead(TimestampSchema):
     role_id: int | None
 
 
+class UserAssignmentUpdate(BaseModel):
+    department_id: int | None = None
+    role_id: int | None = None
+
+
 class DocumentCreate(BaseModel):
     title: str
     file_path: str
@@ -87,10 +90,8 @@ class DocumentCreate(BaseModel):
 class DocumentRead(TimestampSchema):
     id: int
     title: str
-    file_path: str
     content_type: str | None
     status: str
-    extracted_text: str | None
     owner_id: int | None
 
 

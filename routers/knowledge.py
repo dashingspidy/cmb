@@ -7,7 +7,8 @@ from qdrant_client.http import models
 from sqlalchemy.orm import Session
 
 from audit import create_audit_log
-from auth import get_current_user
+from auth import get_current_user, get_user_permissions
+from licensing import require_license_feature
 from models.database import get_db
 from models.document_chunk import DocumentChunk
 from models.permission import DOCUMENTS_READ_ALL, DOCUMENTS_READ_DEPARTMENT, DOCUMENTS_READ_OWN
@@ -29,9 +30,7 @@ OLLAMA_CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "llama3.1")
 
 
 def user_permission_names(user: User) -> set[str]:
-    if user.role is None:
-        return set()
-    return {role_permission.permission.name for role_permission in user.role.role_permissions}
+    return get_user_permissions(user)
 
 
 def document_filter_for_user(user: User) -> models.Filter:
@@ -130,6 +129,7 @@ def generate_answer(question: str, sources: list[KnowledgeSource]) -> str:
 def search(
     payload: KnowledgeSearchRequest,
     db: Session = Depends(get_db),
+    _licensed: None = Depends(require_license_feature("knowledge_chat")),
     current_user: User = Depends(get_current_user),
 ):
     limit = max(1, min(payload.limit, 20))
@@ -149,6 +149,7 @@ def search(
 def chat(
     payload: KnowledgeChatRequest,
     db: Session = Depends(get_db),
+    _licensed: None = Depends(require_license_feature("knowledge_chat")),
     current_user: User = Depends(get_current_user),
 ):
     limit = max(1, min(payload.limit, 20))

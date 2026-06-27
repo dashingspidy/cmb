@@ -56,6 +56,10 @@ export function listDocuments() {
   return request("/documents/")
 }
 
+export function getDocumentStatus(documentId) {
+  return request(`/documents/${documentId}/status`)
+}
+
 export function uploadDocument({ file, title }) {
   const formData = new FormData()
   formData.append("file", file)
@@ -67,8 +71,10 @@ export function uploadDocument({ file, title }) {
   })
 }
 
-export function getDocumentStatus(documentId) {
-  return request(`/documents/${documentId}/status`)
+export function retryDocument(documentId) {
+  return request(`/documents/${documentId}/retry`, {
+    method: "POST",
+  })
 }
 
 export function askKnowledge(payload) {
@@ -76,4 +82,35 @@ export function askKnowledge(payload) {
     method: "POST",
     body: JSON.stringify(payload),
   })
+}
+
+export function listUsers() {
+  return request("/users/")
+}
+
+export function updateUserAssignment(userId, payload) {
+  return request(`/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  })
+}
+
+export function listDepartments() {
+  return request("/departments/")
+}
+
+export function listRoles() {
+  return request("/roles/")
+}
+
+export function listPermissions() {
+  return request("/permissions/")
+}
+
+export function listAuditLogs() {
+  return request("/audit-logs/")
+}
+
+export function getSystemStatus() {
+  return request("/system/status")
 }

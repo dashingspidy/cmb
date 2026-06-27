@@ -14,7 +14,10 @@ from models.user import User
 password_hash = PasswordHash((BcryptHasher(),))
 security = HTTPBearer()
 
-JWT_SECRET = os.getenv("JWT_SECRET", "change-me-in-production-32-byte-key")
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET must be set")
+
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
@@ -41,15 +44,19 @@ def get_current_user(
     return user
 
 
+def get_user_permissions(user: User) -> set[str]:
+    if user.role is None:
+        return set()
+
+    return {
+        role_permission.permission.name
+        for role_permission in user.role.role_permissions
+    }
+
+
 def require_permission(permission_name: str):
     def dependency(current_user: User = Depends(get_current_user)) -> User:
-        if current_user.role is None:
-            raise HTTPException(status_code=403, detail="Permission denied")
-
-        user_permissions = {
-            role_permission.permission.name
-            for role_permission in current_user.role.role_permissions
-        }
+        user_permissions = get_user_permissions(current_user)
         if permission_name not in user_permissions:
             raise HTTPException(status_code=403, detail="Permission denied")
         return current_user

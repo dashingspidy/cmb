@@ -3,9 +3,11 @@ celery
 fastapi
 ollama
 openpyxl
+packaging
 pdf2image
 pillow
 psycopg[binary]
+pynacl
 pydantic[email]
 pwdlib[bcrypt]
 PyJWT

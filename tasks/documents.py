@@ -21,6 +21,7 @@ from models.document_chunk import DocumentChunk
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "document_chunks")
 OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
+OLLAMA_EMBED_BATCH_SIZE = max(1, int(os.getenv("OLLAMA_EMBED_BATCH_SIZE", "32")))
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 200
 TEXT_EXTENSIONS = {".txt", ".md"}
@@ -152,9 +153,16 @@ def split_sections(sections: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
     return chunks
 
 
+def batched(items: list[str], batch_size: int) -> list[list[str]]:
+    return [items[index:index + batch_size] for index in range(0, len(items), batch_size)]
+
+
 def embed_chunks(chunks: list[str]) -> list[list[float]]:
-    response = ollama.embed(model=OLLAMA_EMBED_MODEL, input=chunks)
-    return response["embeddings"]
+    embeddings = []
+    for batch in batched(chunks, OLLAMA_EMBED_BATCH_SIZE):
+        response = ollama.embed(model=OLLAMA_EMBED_MODEL, input=batch)
+        embeddings.extend(response["embeddings"])
+    return embeddings
 
 
 def ensure_collection(client: QdrantClient, vector_size: int):
@@ -164,6 +172,25 @@ def ensure_collection(client: QdrantClient, vector_size: int):
     client.create_collection(
         collection_name=QDRANT_COLLECTION,
         vectors_config=models.VectorParams(size=vector_size, distance=models.Distance.COSINE),
+    )
+
+
+def delete_document_points(client: QdrantClient, document_id: int):
+    if not client.collection_exists(QDRANT_COLLECTION):
+        return
+
+    client.delete(
+        collection_name=QDRANT_COLLECTION,
+        points_selector=models.FilterSelector(
+            filter=models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="document_id",
+                        match=models.MatchValue(value=document_id),
+                    )
+                ]
+            )
+        ),
     )
 
 
@@ -209,6 +236,7 @@ def process_document(document_id: int):
 
         client = QdrantClient(url=QDRANT_URL)
         ensure_collection(client, len(embeddings[0]))
+        delete_document_points(client, document.id)
         client.upsert(
             collection_name=QDRANT_COLLECTION,
             points=[
@@ -244,6 +272,10 @@ def process_document(document_id: int):
         document = db.get(Document, document_id)
         if document is not None:
             document.status = "failed"
+            db.query(DocumentChunk).filter(DocumentChunk.document_id == document.id).delete()
+            db.commit()
+            client = QdrantClient(url=QDRANT_URL)
+            delete_document_points(client, document.id)
             create_audit_log(
                 db,
                 action="document.processing_failed",
